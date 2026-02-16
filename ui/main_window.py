@@ -89,10 +89,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def keyPressEvent(self, a0):
         key = a0.key()
 
-        if key == Qt.Key.Key_Up:
+        if key == Qt.Key.Key_PageUp:
             self.spn_spinbox1.setValue(self.spn_spinbox1.value() - 0.001)
             self.spn_spinbox2.setValue(self.spn_spinbox2.value() - 0.001)
 
-        if key == Qt.Key.Key_Down:
+        if key == Qt.Key.Key_PageDown:
             self.spn_spinbox1.setValue(self.spn_spinbox1.value() + 0.001)
             self.spn_spinbox2.setValue(self.spn_spinbox2.value() + 0.001)
