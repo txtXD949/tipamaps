@@ -7,8 +7,10 @@ from PyQt6.QtCore import QByteArray, Qt
 from ui.startprog import Ui_MainWindow
 
 map_api_server = 'https://static-maps.yandex.ru/v1'
+geocode_api_server = 'http://geocode-maps.yandex.ru/1.x/'
 
 map_apikey = 'f3a0fe3a-b07e-4840-a1da-06f18b2ddf13'
+geocode_apikey = '8013b162-6b42-4997-9691-77b7074026e0'
 
 
 class MainWindow(QMainWindow, Ui_MainWindow):
@@ -21,11 +23,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.ll1 = self.ll2 = None
         self.spn1 = self.spn2 = None
+        self.pt = ''
 
         self.ll2 = 53.902284
         self.ll1 = 27.561831
-        self.spn1 = 0.002
-        self.spn2 = 0.002
+        self.spn1 = 0.5
+        self.spn2 = 0.5
 
         self.ll_spinbox1.setValue(self.ll1)
         self.ll_spinbox2.setValue(self.ll2)
@@ -38,6 +41,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.show_map()
 
     def setup_ui(self):
+        self.search_le.setPlaceholderText('Введите название/адрес объекта')
+
         self.ll_spinbox1.valueChanged.connect(self.get_ll)
         self.ll_spinbox2.valueChanged.connect(self.get_ll)
         self.ll_spinbox1.setRange(-180, 180)
@@ -60,11 +65,136 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.checkBox.stateChanged.connect(self.change_theme)
 
+        self.search_btn.clicked.connect(self.search_object)
+
+        self.map_lbl.setScaledContents(True)
+
+        self.setStyleSheet("""
+                            QMainWindow {
+                                background-color: #f5f5f5;
+                            }
+                            QLabel {
+                                color: #333333;
+                            }
+                            QPushButton {
+                                background-color: #ffffff;
+                                color: #333333;
+                                border: 1px solid #e0e0e0;
+                                border-radius: 6px;
+                                padding: 8px 16px;
+                                font-size: 13px;
+                                font-weight: 500;
+                            }
+                            QPushButton:hover {
+                                background-color: #f5f5f5;
+                                border-color: #3498db;
+                            }
+                            QPushButton:pressed {
+                                background-color: #e8e8e8;
+                            }
+                            QPushButton:checked {
+                                background-color: #e3f2fd;
+                                border-color: #2196f3;
+                                color: #1976d2;
+                            }
+                            QLineEdit {
+                                background-color: #ffffff;
+                                color: #333333;
+                                border: 1px solid #e0e0e0;
+                                border-radius: 6px;
+                                padding: 6px 10px;
+                                font-size: 13px;
+                                selection-background-color: #3498db;
+                                selection-color: white;
+                                min-height: 20px;
+                            }
+                            QLineEdit:hover {
+                                border-color: #3498db;
+                                background-color: #fafafa;
+                            }
+                            QLineEdit:focus {
+                                border: 2px solid #3498db;
+                                background-color: #ffffff;
+                                padding: 5px 9px; 
+                            }
+                            QLineEdit:placeholder {
+                                color: #999999;
+                                font-style: italic;
+                            }
+                            QDoubleSpinBox {
+                                background-color: #ffffff;
+                                color: #333333;
+                                border: 1px solid #e0e0e0;
+                                border-radius: 4px;
+                                padding: 4px;
+                                font-size: 13px;
+                            }
+                            QDoubleSpinBox:hover {
+                                border-color: #3498db;
+                            }
+                            QDoubleSpinBox:focus {
+                                border: 2px solid #3498db;
+                                padding: 3px;
+                            }
+                            QCheckBox {
+                                color: #333333;
+                            }
+                            QCheckBox::indicator {
+                                width: 18px;
+                                height: 18px;
+                                border: 1px solid #e0e0e0;
+                                border-radius: 3px;
+                                background-color: #ffffff;
+                            }
+                            QCheckBox::indicator:checked {
+                                background-color: #3498db;
+                                border-color: #3498db;
+                            }
+                        """)
+
+    def search_object(self):
+        geocode = self.search_le.text()
+        params = {
+            'apikey': geocode_apikey,
+            'geocode': geocode,
+            'format': 'json'
+        }
+        response = requests.get(geocode_api_server, params=params)
+        if not response:
+            self.statusbar.showMessage('Не найдено.')
+            return
+
+        self.statusbar.showMessage('')
+        response_json = response.json()
+
+        toponym = response_json['response']['GeoObjectCollection']['featureMember'][0]
+        cords = toponym['GeoObject']['Point']['pos']
+        self.ll_spinbox1.setValue(float(cords.split()[0]))
+        self.ll1 = self.ll_spinbox1.value()
+        self.ll_spinbox2.setValue(float(cords.split()[1]))
+        self.ll2 = self.ll_spinbox2.value()
+
+        from scripts.utils import get_spn
+        lowerCorner = list(map(float, toponym['GeoObject']['boundedBy']['Envelope']['lowerCorner'].split()))
+        upperCorner = list(map(float, toponym['GeoObject']['boundedBy']['Envelope']['upperCorner'].split()))
+
+        spn = get_spn(
+            ' '.join(map(str, lowerCorner)),
+            ' '.join(map(str, upperCorner)))
+
+        self.spn_spinbox1.setValue(spn[0])
+        self.spn_spinbox2.setValue(spn[1])
+
+        self.pt = f'{self.ll1},{self.ll2},pm2rdm'
+
+        self.show_map()
+
     def show_map(self):
         params = {
             'apikey': map_apikey,
             'll': f'{self.ll1},{self.ll2}',
             'spn': f'{self.spn1},{self.spn2}',
+            'pt': self.pt,
             'theme': ('dark', 'light')[self.theme]
         }
         response = requests.get(map_api_server, params=params)
@@ -95,24 +225,172 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.theme = not self.theme
         self.show_map()
 
-        if not self.theme:
+        if self.theme:
             self.setStyleSheet("""
-            QMainWindow {
-                background: #000;
-            }
-            QLabel {
-                color: #fff;
-            }
-            """)
-            return
-        self.setStyleSheet("""
-            QMainWindow {
-                background: #fff;
-            }
-            QLabel {
-                color: #000;
-            }
-        """)
+                    QMainWindow {
+                        background-color: #f5f5f5;
+                    }
+                    QLabel {
+                        color: #333333;
+                    }
+                    QPushButton {
+                        background-color: #ffffff;
+                        color: #333333;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 6px;
+                        padding: 8px 16px;
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                    QPushButton:hover {
+                        background-color: #f5f5f5;
+                        border-color: #3498db;
+                    }
+                    QPushButton:pressed {
+                        background-color: #e8e8e8;
+                    }
+                    QPushButton:checked {
+                        background-color: #e3f2fd;
+                        border-color: #2196f3;
+                        color: #1976d2;
+                    }
+                    QLineEdit {
+                        background-color: #ffffff;
+                        color: #333333;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 6px;
+                        padding: 6px 10px;
+                        font-size: 13px;
+                        selection-background-color: #3498db;
+                        selection-color: white;
+                        min-height: 20px;
+                    }
+                    QLineEdit:hover {
+                        border-color: #3498db;
+                        background-color: #fafafa;
+                    }
+                    QLineEdit:focus {
+                        border: 2px solid #3498db;
+                        background-color: #ffffff;
+                        padding: 5px 9px; 
+                    }
+                    QLineEdit:placeholder {
+                        color: #999999;
+                        font-style: italic;
+                    }
+                    QDoubleSpinBox {
+                        background-color: #ffffff;
+                        color: #333333;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 4px;
+                        padding: 4px;
+                        font-size: 13px;
+                    }
+                    QDoubleSpinBox:hover {
+                        border-color: #3498db;
+                    }
+                    QDoubleSpinBox:focus {
+                        border: 2px solid #3498db;
+                        padding: 3px;
+                    }
+                    QCheckBox {
+                        color: #333333;
+                    }
+                    QCheckBox::indicator {
+                        width: 18px;
+                        height: 18px;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 3px;
+                        background-color: #ffffff;
+                    }
+                    QCheckBox::indicator:checked {
+                        background-color: #3498db;
+                        border-color: #3498db;
+                    }
+                """)
+        else:
+            self.setStyleSheet("""
+                    QMainWindow {
+                        background-color: #2b2b2b;
+                    }
+                    QLabel {
+                        color: #ffffff;
+                    }
+                    QPushButton {
+                        background-color: #2d2d2d;
+                        color: #e0e0e0;
+                        border: 1px solid #404040;
+                        border-radius: 6px;
+                        padding: 8px 16px;
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                    QPushButton:hover {
+                        background-color: #3d3d3d;
+                        border-color: #64b5f6;
+                    }
+                    QPushButton:pressed {
+                        background-color: #4a4a4a;
+                    }
+                    QPushButton:checked {
+                        background-color: #1e3a5f;
+                        border-color: #64b5f6;
+                        color: #90caf9;
+                    }
+                    QLineEdit {
+                        background-color: #2d2d2d;
+                        color: #e0e0e0;
+                        border: 1px solid #404040;
+                        border-radius: 6px;
+                        padding: 6px 10px;
+                        font-size: 13px;
+                        selection-background-color: #64b5f6;
+                        selection-color: #1a1a1a;
+                        min-height: 20px;
+                    }
+                    QLineEdit:hover {
+                        border-color: #64b5f6;
+                        background-color: #3d3d3d;
+                    }
+                    QLineEdit:focus {
+                        border: 2px solid #64b5f6;
+                        background-color: #2d2d2d;
+                        padding: 5px 9px; 
+                    }
+                    QLineEdit:placeholder {
+                        color: #808080;
+                        font-style: italic;
+                    }
+                    QDoubleSpinBox {
+                        background-color: #2d2d2d;
+                        color: #e0e0e0;
+                        border: 1px solid #404040;
+                        border-radius: 4px;
+                        padding: 4px;
+                        font-size: 13px;
+                    }
+                    QDoubleSpinBox:hover {
+                        border-color: #64b5f6;
+                    }
+                    QDoubleSpinBox:focus {
+                        border: 2px solid #64b5f6;
+                        padding: 3px;
+                    }
+                    QCheckBox {
+                        color: #ffffff;
+                    }
+                    QCheckBox::indicator {
+                        width: 18px;
+                        height: 18px;
+                        border: 1px solid #404040;
+                        border-radius: 3px;
+                        background-color: #2d2d2d;
+                    }
+                    QCheckBox::indicator:checked {
+                        background-color: #64b5f6;
+                        border-color: #64b5f6;
+                    }
+                """)
 
     def keyPressEvent(self, a0):
         key = a0.key()
