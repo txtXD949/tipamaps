@@ -2,7 +2,7 @@ import requests
 
 from PyQt6.QtWidgets import QMainWindow
 from PyQt6.QtGui import QPixmap, QImage
-from PyQt6.QtCore import QByteArray
+from PyQt6.QtCore import QByteArray, Qt
 
 from ui.startprog import Ui_MainWindow
 
@@ -22,8 +22,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.ll1 = self.ll2 = None
         self.spn1 = self.spn2 = None
 
-        self.ll1 = 37.530887
-        self.ll2 = 55.703118
+        self.ll2 = 53.902284
+        self.ll1 = 27.561831
         self.spn1 = 0.002
         self.spn2 = 0.002
 
@@ -85,3 +85,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn1, self.spn2 = self.spn_spinbox1.value(), self.spn_spinbox2.value()
 
         self.show_map()
+
+    def keyPressEvent(self, a0):
+        key = a0.key()
+
+        if key == Qt.Key.Key_Up:
+            self.spn_spinbox1.setValue(self.spn_spinbox1.value() - 0.001)
+            self.spn_spinbox2.setValue(self.spn_spinbox2.value() - 0.001)
+
+        if key == Qt.Key.Key_Down:
+            self.spn_spinbox1.setValue(self.spn_spinbox1.value() + 0.001)
+            self.spn_spinbox2.setValue(self.spn_spinbox2.value() + 0.001)
