@@ -66,6 +66,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.checkBox.stateChanged.connect(self.change_theme)
 
         self.search_btn.clicked.connect(self.search_object)
+        self.clear_btn.clicked.connect(self.clear_point)
 
         self.map_lbl.setScaledContents(True)
 
@@ -219,6 +220,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def get_spn(self):
         self.spn1, self.spn2 = self.spn_spinbox1.value(), self.spn_spinbox2.value()
 
+        self.show_map()
+
+    def clear_point(self):
+        self.pt = ''
         self.show_map()
 
     def change_theme(self):
