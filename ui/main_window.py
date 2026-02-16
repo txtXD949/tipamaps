@@ -96,3 +96,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         if key == Qt.Key.Key_PageDown:
             self.spn_spinbox1.setValue(self.spn_spinbox1.value() + 0.001)
             self.spn_spinbox2.setValue(self.spn_spinbox2.value() + 0.001)
+
+        if key == Qt.Key.Key_Up:
+            self.ll_spinbox2.setValue(self.ll_spinbox2.value() + 0.001)
+
+        if key == Qt.Key.Key_Down:
+            self.ll_spinbox2.setValue(self.ll_spinbox2.value() - 0.001)
+
+        if key == Qt.Key.Key_Left:
+            self.ll_spinbox1.setValue(self.ll_spinbox1.value() - 0.001)
+
+        if key == Qt.Key.Key_Right:
+            self.ll_spinbox1.setValue(self.ll_spinbox1.value() + 0.001)
