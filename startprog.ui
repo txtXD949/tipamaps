@@ -24,7 +24,7 @@
     <item>
      <layout class="QVBoxLayout" name="verticalLayout" stretch="1,6">
       <item>
-       <layout class="QHBoxLayout" name="horizontalLayout_3" stretch="2,6">
+       <layout class="QHBoxLayout" name="horizontalLayout_3" stretch="2,6,0">
         <item>
          <layout class="QVBoxLayout" name="verticalLayout_2" stretch="1,1">
           <item>
@@ -75,6 +75,37 @@
            </size>
           </property>
          </spacer>
+        </item>
+        <item>
+         <widget class="QCheckBox" name="checkBox">
+          <property name="styleSheet">
+           <string notr="true">QCheckBox {
+	spacing: 5px;
+}
+QCheckBox::indicator {
+	width: 50px;
+	height: 25px;
+	border-radius: 13px;
+	border: 1px solid #999;
+}
+QCheckBox::indicator:unchecked {
+	background-color: #ccc;
+}
+QCheckBox::indicator:checked {
+	background-color: #4CAF50;
+	border: 1px solid #45a049;
+}
+QCheckBox::indicator:unchecked:hover {
+	background-color: #ddd;
+}
+QCheckBox::indicator:checked:hover {
+	background-color: #5cb85c;
+}</string>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
         </item>
        </layout>
       </item>

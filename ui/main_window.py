@@ -32,6 +32,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn_spinbox1.setValue(self.spn1)
         self.spn_spinbox2.setValue(self.spn2)
 
+        self.theme = True  # True - light, False - dark
+
         self.setup_ui()
         self.show_map()
 
@@ -56,11 +58,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn_spinbox1.setDecimals(6)
         self.spn_spinbox2.setDecimals(6)
 
+        self.checkBox.stateChanged.connect(self.change_theme)
+
     def show_map(self):
         params = {
             'apikey': map_apikey,
             'll': f'{self.ll1},{self.ll2}',
-            'spn': f'{self.spn1},{self.spn2}'
+            'spn': f'{self.spn1},{self.spn2}',
+            'theme': ('dark', 'light')[self.theme]
         }
         response = requests.get(map_api_server, params=params)
 
@@ -85,6 +90,29 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn1, self.spn2 = self.spn_spinbox1.value(), self.spn_spinbox2.value()
 
         self.show_map()
+
+    def change_theme(self):
+        self.theme = not self.theme
+        self.show_map()
+
+        if not self.theme:
+            self.setStyleSheet("""
+            QMainWindow {
+                background: #000;
+            }
+            QLabel {
+                color: #fff;
+            }
+            """)
+            return
+        self.setStyleSheet("""
+            QMainWindow {
+                background: #fff;
+            }
+            QLabel {
+                color: #000;
+            }
+        """)
 
     def keyPressEvent(self, a0):
         key = a0.key()
