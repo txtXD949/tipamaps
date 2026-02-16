@@ -1,0 +1,87 @@
+import requests
+
+from PyQt6.QtWidgets import QMainWindow
+from PyQt6.QtGui import QPixmap, QImage
+from PyQt6.QtCore import QByteArray
+
+from ui.startprog import Ui_MainWindow
+
+map_api_server = 'https://static-maps.yandex.ru/v1'
+
+map_apikey = 'f3a0fe3a-b07e-4840-a1da-06f18b2ddf13'
+
+
+class MainWindow(QMainWindow, Ui_MainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setupUi(self)
+
+        self.pixmap = None
+        self.map_img = None
+
+        self.ll1 = self.ll2 = None
+        self.spn1 = self.spn2 = None
+
+        self.ll1 = 37.530887
+        self.ll2 = 55.703118
+        self.spn1 = 0.002
+        self.spn2 = 0.002
+
+        self.ll_spinbox1.setValue(self.ll1)
+        self.ll_spinbox2.setValue(self.ll2)
+        self.spn_spinbox1.setValue(self.spn1)
+        self.spn_spinbox2.setValue(self.spn2)
+
+        self.setup_ui()
+        self.show_map()
+
+    def setup_ui(self):
+        self.ll_spinbox1.valueChanged.connect(self.get_ll)
+        self.ll_spinbox2.valueChanged.connect(self.get_ll)
+        self.ll_spinbox1.setRange(-180, 180)
+        self.ll_spinbox2.setRange(-90, 90)
+
+        self.spn_spinbox1.valueChanged.connect(self.get_spn)
+        self.spn_spinbox2.valueChanged.connect(self.get_spn)
+        self.spn_spinbox1.setRange(0.001, 90.0)
+        self.spn_spinbox2.setRange(0.001, 90.0)
+
+        self.ll_spinbox1.setSingleStep(0.01)
+        self.ll_spinbox2.setSingleStep(0.01)
+        self.spn_spinbox1.setSingleStep(0.001)
+        self.spn_spinbox2.setSingleStep(0.001)
+
+        self.ll_spinbox1.setDecimals(6)
+        self.ll_spinbox2.setDecimals(6)
+        self.spn_spinbox1.setDecimals(6)
+        self.spn_spinbox2.setDecimals(6)
+
+    def show_map(self):
+        params = {
+            'apikey': map_apikey,
+            'll': f'{self.ll1},{self.ll2}',
+            'spn': f'{self.spn1},{self.spn2}'
+        }
+        response = requests.get(map_api_server, params=params)
+
+        if not response:
+            print(response.status_code)
+            return
+
+        im_data = QByteArray(response.content)
+        image = QImage()
+        if not image.loadFromData(im_data):
+            print('no')
+
+        self.pixmap = QPixmap.fromImage(image)
+        self.map_lbl.setPixmap(self.pixmap)
+
+    def get_ll(self):
+        self.ll1, self.ll2 = self.ll_spinbox1.value(), self.ll_spinbox2.value()
+
+        self.show_map()
+
+    def get_spn(self):
+        self.spn1, self.spn2 = self.spn_spinbox1.value(), self.spn_spinbox2.value()
+
+        self.show_map()
