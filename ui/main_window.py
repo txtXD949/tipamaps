@@ -175,6 +175,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         response = requests.get(geocode_api_server, params=params)
         if not response:
             self.statusbar.showMessage('Не найдено.')
+            print('Не найдено')
+            return
 
         self.statusbar.showMessage('')
         response_json = response.json()
@@ -229,6 +231,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.pixmap = QPixmap.fromImage(image)
         self.map_lbl.setPixmap(self.pixmap)
 
+        self.change_address()
+
     def get_ll(self):
         self.ll1, self.ll2 = self.ll_spinbox1.value(), self.ll_spinbox2.value()
 
@@ -249,7 +253,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def change_theme(self):
         self.theme = not self.theme
         self.show_map()
-        self.print_address(self.current_address)
+        self.change_address()
 
         if self.theme:
             self.setStyleSheet("""
@@ -528,4 +532,34 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.address_text.setText(html_text)
 
     def show_hide_postcode(self, event):
-        self.print_address(self.current_address)
+        self.change_address()
+
+    def change_address(self):
+        try:
+            geocode = f'{self.ll1},{self.ll2}'
+            params = {
+                'apikey': geocode_apikey,
+                'geocode': geocode,
+                'format': 'json'
+            }
+            response = requests.get(geocode_api_server, params=params)
+
+            if not response:
+                return
+
+            response_json = response.json()
+            feature_member = response_json['response']['GeoObjectCollection']['featureMember']
+
+            if not feature_member:
+                return
+
+            toponym = feature_member[0]['GeoObject']
+
+            if 'metaDataProperty' in toponym and 'GeocoderMetaData' in toponym['metaDataProperty']:
+                address = toponym['metaDataProperty']['GeocoderMetaData']['Address']
+                self.print_address(address)
+
+        except Exception as e:
+            print(e)
+            import traceback
+            traceback.print_exc()
