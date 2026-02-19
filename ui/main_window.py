@@ -400,22 +400,53 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def keyPressEvent(self, a0):
         key = a0.key()
 
+        MOVE_FACTOR_LON = 0.2  # для долготы
+        MOVE_FACTOR_LAT = 0.15  # для широты
+
         if key == Qt.Key.Key_PageUp:
-            self.spn_spinbox1.setValue(self.spn_spinbox1.value() - 0.001)
-            self.spn_spinbox2.setValue(self.spn_spinbox2.value() - 0.001)
+            self.zoom_map(0.5)
 
-        if key == Qt.Key.Key_PageDown:
-            self.spn_spinbox1.setValue(self.spn_spinbox1.value() + 0.001)
-            self.spn_spinbox2.setValue(self.spn_spinbox2.value() + 0.001)
+        elif key == Qt.Key.Key_PageDown:
+            self.zoom_map(2.0)
 
-        if key == Qt.Key.Key_Up:
-            self.ll_spinbox2.setValue(self.ll_spinbox2.value() + 0.001)
+        elif key == Qt.Key.Key_Up:
+            delta = self.spn_spinbox2.value() * MOVE_FACTOR_LAT
+            new_value = self.ll_spinbox2.value() + delta
+            if new_value <= self.ll_spinbox2.maximum():
+                self.ll_spinbox2.setValue(new_value)
+            else:
+                self.ll_spinbox2.setValue(self.ll_spinbox2.maximum())
 
-        if key == Qt.Key.Key_Down:
-            self.ll_spinbox2.setValue(self.ll_spinbox2.value() - 0.001)
+        elif key == Qt.Key.Key_Down:
+            delta = self.spn_spinbox2.value() * MOVE_FACTOR_LAT
+            new_value = self.ll_spinbox2.value() - delta
+            if new_value >= self.ll_spinbox2.minimum():
+                self.ll_spinbox2.setValue(new_value)
+            else:
+                self.ll_spinbox2.setValue(self.ll_spinbox2.minimum())
 
-        if key == Qt.Key.Key_Left:
-            self.ll_spinbox1.setValue(self.ll_spinbox1.value() - 0.001)
+        elif key == Qt.Key.Key_Left:
+            delta = self.spn_spinbox1.value() * MOVE_FACTOR_LON
+            new_value = self.ll_spinbox1.value() - delta
+            if new_value >= self.ll_spinbox1.minimum():
+                self.ll_spinbox1.setValue(new_value)
+            else:
+                self.ll_spinbox1.setValue(self.ll_spinbox1.minimum())
 
-        if key == Qt.Key.Key_Right:
-            self.ll_spinbox1.setValue(self.ll_spinbox1.value() + 0.001)
+        elif key == Qt.Key.Key_Right:
+            delta = self.spn_spinbox1.value() * MOVE_FACTOR_LON
+            new_value = self.ll_spinbox1.value() + delta
+            if new_value <= self.ll_spinbox1.maximum():
+                self.ll_spinbox1.setValue(new_value)
+            else:
+                self.ll_spinbox1.setValue(self.ll_spinbox1.maximum())
+
+    def zoom_map(self, factor):
+        new_spn1 = self.spn_spinbox1.value() * factor
+        new_spn2 = self.spn_spinbox2.value() * factor
+
+        new_spn1 = max(self.spn_spinbox1.minimum(), min(new_spn1, self.spn_spinbox1.maximum()))
+        new_spn2 = max(self.spn_spinbox2.minimum(), min(new_spn2, self.spn_spinbox2.maximum()))
+
+        self.spn_spinbox1.setValue(new_spn1)
+        self.spn_spinbox2.setValue(new_spn2)
