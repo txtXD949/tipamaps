@@ -24,6 +24,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.ll1 = self.ll2 = None
         self.spn1 = self.spn2 = None
         self.pt = ''
+        self.current_address = ''
 
         self.ll2 = 53.902284
         self.ll1 = 27.561831
@@ -122,6 +123,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                                 color: #999999;
                                 font-style: italic;
                             }
+                            QTextBrowser {
+                                background-color: #ffffff;
+                                color: #333333;
+                                border: 1px solid #e0e0e0;
+                                border-radius: 6px;
+                                padding: 6px 10px;
+                                font-size: 13px;
+                                selection-color: white;
+                                min-height: 20px;
+                            }
                             QDoubleSpinBox {
                                 background-color: #ffffff;
                                 color: #333333;
@@ -163,21 +174,26 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         response = requests.get(geocode_api_server, params=params)
         if not response:
             self.statusbar.showMessage('Не найдено.')
-            return
 
         self.statusbar.showMessage('')
         response_json = response.json()
 
-        toponym = response_json['response']['GeoObjectCollection']['featureMember'][0]
-        cords = toponym['GeoObject']['Point']['pos']
+        toponym = response_json['response']['GeoObjectCollection']['featureMember'][0]['GeoObject']
+        cords = toponym['Point']['pos']
         self.ll_spinbox1.setValue(float(cords.split()[0]))
         self.ll1 = self.ll_spinbox1.value()
         self.ll_spinbox2.setValue(float(cords.split()[1]))
         self.ll2 = self.ll_spinbox2.value()
 
+        try:
+            self.current_address = toponym['metaDataProperty']['GeocoderMetaData']['Address']
+            self.print_address(self.current_address)
+        except Exception as e:
+            print(e)
+
         from scripts.utils import get_spn
-        lowerCorner = list(map(float, toponym['GeoObject']['boundedBy']['Envelope']['lowerCorner'].split()))
-        upperCorner = list(map(float, toponym['GeoObject']['boundedBy']['Envelope']['upperCorner'].split()))
+        lowerCorner = list(map(float, toponym['boundedBy']['Envelope']['lowerCorner'].split()))
+        upperCorner = list(map(float, toponym['boundedBy']['Envelope']['upperCorner'].split()))
 
         spn = get_spn(
             ' '.join(map(str, lowerCorner)),
@@ -224,11 +240,15 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     def clear_point(self):
         self.pt = ''
+        self.current_address = ''
+
         self.show_map()
+        self.print_address('')
 
     def change_theme(self):
         self.theme = not self.theme
         self.show_map()
+        self.print_address(self.current_address)
 
         if self.theme:
             self.setStyleSheet("""
@@ -282,6 +302,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                     QLineEdit:placeholder {
                         color: #999999;
                         font-style: italic;
+                    }
+                    QTextBrowser {
+                        background-color: #ffffff;
+                        color: #333333;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 6px;
+                        padding: 6px 10px;
+                        font-size: 13px;
+                        selection-color: white;
+                        min-height: 20px;
                     }
                     QDoubleSpinBox {
                         background-color: #ffffff;
@@ -365,6 +395,16 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                     QLineEdit:placeholder {
                         color: #808080;
                         font-style: italic;
+                    }
+                    QTextBrowser {
+                        background-color: #2d2d2d;
+                        color: #e0e0e0;
+                        border: 1px solid #404040;
+                        border-radius: 6px;
+                        padding: 6px 10px;
+                        font-size: 13px;
+                        selection-color: #1a1a1a;
+                        min-height: 20px;
                     }
                     QDoubleSpinBox {
                         background-color: #2d2d2d;
@@ -450,3 +490,52 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.spn_spinbox1.setValue(new_spn1)
         self.spn_spinbox2.setValue(new_spn2)
+
+    def print_address(self, address):
+        if not address:
+            self.address_text.setText('')
+            return
+
+        formatted = address['formatted']
+
+        html_text = f'''
+        <div style="
+            background-color: {'#ffffff' if self.theme else '#2d2d2d'};
+            border: 2px solid {'#3498db' if self.theme else '#64b5f6'};
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        ">
+            <h2 style="
+                color: {'#2c3e50' if self.theme else '#ecf0f1'};
+                margin: 0 0 10px 0;
+                font-size: 18px;
+                border-bottom: 2px solid {'#3498db' if self.theme else '#64b5f6'};
+                padding-bottom: 8px;
+            ">
+                Найденный объект
+            </h2>
+
+            <div style="
+                color: {'#34495e' if self.theme else '#bdc3c7'};
+                font-size: 16px;
+                line-height: 1.5;
+                padding: 5px 0;
+            ">
+                <span style="font-weight: bold;">Полный адрес:</span><br>
+                <span style="font-size: 18px; color: {'#e67e22' if self.theme else '#f39c12'};">{formatted}</span>
+            </div>
+
+            <div style="
+                margin-top: 12px;
+                color: {'#7f8c8d' if self.theme else '#95a5a6'};
+                font-size: 13px;
+                font-style: italic;
+                border-top: 1px dashed {'#bdc3c7' if self.theme else '#404040'};
+                padding-top: 8px;
+            </div>
+        </div>
+        '''
+
+        self.address_text.setText(html_text)

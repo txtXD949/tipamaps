@@ -4,9 +4,9 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         MainWindow.setObjectName("MainWindow")
-        MainWindow.resize(802, 592)
+        MainWindow.resize(802, 900)
         self.centralwidget = QtWidgets.QWidget(parent=MainWindow)
-        self.centralwidget.setMinimumSize(QtCore.QSize(802, 700))
+        self.centralwidget.setMinimumSize(QtCore.QSize(802, 900))
         self.centralwidget.setObjectName("centralwidget")
         self.centralwidget.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
         self.horizontalLayout_2 = QtWidgets.QHBoxLayout(self.centralwidget)
@@ -101,7 +101,12 @@ class Ui_MainWindow(object):
         self.verticalLayout.addWidget(self.map_lbl)
         self.verticalLayout.setStretch(0, 1)
         self.verticalLayout.setStretch(1, 6)
+        self.verticalLayout.setStretch(2, 1)
         self.horizontalLayout_2.addLayout(self.verticalLayout)
+
+        self.address_text = QtWidgets.QTextBrowser(parent=self.centralwidget)
+        self.verticalLayout.addWidget(self.address_text)
+
         MainWindow.setCentralWidget(self.centralwidget)
         self.menubar = QtWidgets.QMenuBar(parent=MainWindow)
         self.menubar.setGeometry(QtCore.QRect(0, 0, 802, 21))
