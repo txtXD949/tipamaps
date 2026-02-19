@@ -65,6 +65,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn_spinbox2.setDecimals(6)
 
         self.checkBox.stateChanged.connect(self.change_theme)
+        self.post_code_checkbox.stateChanged.connect(self.show_hide_postcode)
 
         self.search_btn.clicked.connect(self.search_object)
         self.clear_btn.clicked.connect(self.clear_point)
@@ -498,44 +499,33 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         formatted = address['formatted']
 
+        try:
+            if self.post_code_checkbox.isChecked():
+                post_code = address['postal_code']
+            else:
+                post_code = None
+        except KeyError:
+            post_code = None
+
         html_text = f'''
-        <div style="
-            background-color: {'#ffffff' if self.theme else '#2d2d2d'};
-            border: 2px solid {'#3498db' if self.theme else '#64b5f6'};
-            border-radius: 10px;
-            padding: 15px;
-            margin: 10px 0;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        ">
-            <h2 style="
-                color: {'#2c3e50' if self.theme else '#ecf0f1'};
-                margin: 0 0 10px 0;
-                font-size: 18px;
-                border-bottom: 2px solid {'#3498db' if self.theme else '#64b5f6'};
-                padding-bottom: 8px;
-            ">
-                Найденный объект
-            </h2>
+        <div style="border: 2px solid blue; border-radius: 10px; padding: 15px;">
+            <h2 style="border-bottom: 2px solid blue;">Найденный объект</h2>
 
-            <div style="
-                color: {'#34495e' if self.theme else '#bdc3c7'};
-                font-size: 16px;
-                line-height: 1.5;
-                padding: 5px 0;
-            ">
-                <span style="font-weight: bold;">Полный адрес:</span><br>
-                <span style="font-size: 18px; color: {'#e67e22' if self.theme else '#f39c12'};">{formatted}</span>
+            <div>
+                <span><b>Полный адрес:</b></span><br>
+                <span style="font-size: 18px;">{formatted}</span>
             </div>
+            
+            {('', f''''< div >
+        < span > < b > Почтовый индекс:</b></span><br>
+                <span style="font-size: 18px;">{post_code}</span>
+            </div>''')[bool(post_code)]}
 
-            <div style="
-                margin-top: 12px;
-                color: {'#7f8c8d' if self.theme else '#95a5a6'};
-                font-size: 13px;
-                font-style: italic;
-                border-top: 1px dashed {'#bdc3c7' if self.theme else '#404040'};
-                padding-top: 8px;
-            </div>
+            <div style="border-top: 1px dashed gray;"></div>
         </div>
         '''
 
         self.address_text.setText(html_text)
+
+    def show_hide_postcode(self, event):
+        self.print_address(self.current_address)

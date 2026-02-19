@@ -94,7 +94,6 @@ class Ui_MainWindow(object):
         self.horizontalLayout_3.setStretch(1, 6)
         self.verticalLayout.addLayout(self.horizontalLayout_3)
         self.map_lbl = QtWidgets.QLabel(parent=self.centralwidget)
-        self.map_lbl.setStyleSheet("")
         self.map_lbl.setText("")
         self.map_lbl.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         self.map_lbl.setObjectName("map_lbl")
@@ -102,10 +101,22 @@ class Ui_MainWindow(object):
         self.verticalLayout.setStretch(0, 1)
         self.verticalLayout.setStretch(1, 6)
         self.verticalLayout.setStretch(2, 1)
+        self.verticalLayout.setStretch(3, 1)
         self.horizontalLayout_2.addLayout(self.verticalLayout)
 
         self.address_text = QtWidgets.QTextBrowser(parent=self.centralwidget)
         self.verticalLayout.addWidget(self.address_text)
+
+        self.post_code_lbl = QtWidgets.QLabel(parent=self.centralwidget)
+        self.post_code_lbl.setText('Почтовый индекс:')
+        self.post_code_checkbox = QtWidgets.QCheckBox(parent=self.centralwidget)
+        self.post_code_checkbox.setChecked(True)
+        self.horizontalLayout_6 = QtWidgets.QHBoxLayout()
+        self.horizontalLayout_6.addWidget(self.post_code_lbl)
+        self.horizontalLayout_6.addWidget(self.post_code_checkbox)
+        self.verticalLayout.addLayout(self.horizontalLayout_6)
+        self.horizontalLayout_6.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
+
 
         MainWindow.setCentralWidget(self.centralwidget)
         self.menubar = QtWidgets.QMenuBar(parent=MainWindow)
