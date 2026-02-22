@@ -14,7 +14,8 @@ class SaveManager:
             with open('_data.json', 'w', encoding='utf-8') as f:
                 self.saves = {
                     'll': [27.561831, 53.902284],
-                    'spn': [0.5, 0.5],
+                    'spn': [0.35, 0.35],
+                    'z': 10,
                     'theme': 1
                 }
                 json.dump(self.saves, f, indent=1)
