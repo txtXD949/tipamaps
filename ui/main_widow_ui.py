@@ -209,7 +209,12 @@ QStatusBar {
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         MainWindow.setObjectName('MainWindow')
-        MainWindow.resize(800, 650)
+        MainWindow.resize(850, 700)
+
+        # Настройки размеров
+        MainWindow.setMinimumSize(850, 700)
+        self.aspect_ratio = 850 / 700
+        self.resizing = False
 
         # Центральный виджет
         self.central_widget = QtWidgets.QWidget(parent=MainWindow)
@@ -452,3 +457,25 @@ class Ui_MainWindow(object):
             self.control_panel.move(0, 0)
         else:
             self.control_panel.move(-350, 0)
+
+        if self.resizing:
+            return
+
+        self.resizing = True
+
+        new_size = event.size()
+        new_width = new_size.width()
+        new_height = new_size.height()
+
+        dwidth = abs(new_width - self.width())
+        dheight = abs(new_height - self.height())
+
+        if dwidth > dheight:
+            correct_height = int(new_width / self.aspect_ratio)
+            self.resize(new_width, correct_height)
+        else:
+            correct_width = int(new_height * self.aspect_ratio)
+            self.resize(correct_width, new_height)
+
+        self.resizing = False
+        print(self.MainWindow.size())
