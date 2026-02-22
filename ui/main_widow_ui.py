@@ -245,7 +245,8 @@ class Ui_MainWindow(object):
         self.header_layout = QtWidgets.QHBoxLayout()
 
         # Кнопка закрытия на панельке
-        self.panel_close_btn = QtWidgets.QPushButton('✕', self.control_panel)
+        self.panel_close_btn = QtWidgets.QPushButton(self.control_panel)
+        self.panel_close_btn.setText('☰')
         self.panel_close_btn.setObjectName('panel_close_btn')
         self.panel_close_btn.setFixedSize(30, 30)
         self.panel_close_btn.clicked.connect(self.toggle_panel)
@@ -399,7 +400,6 @@ class Ui_MainWindow(object):
         MainWindow.setCentralWidget(self.central_widget)
 
         self.toggle_btn.clicked.connect(self.toggle_panel)
-        self.checkBox.stateChanged.connect(self.toggle_theme)
 
         self.retranslateUi(MainWindow)
         QtCore.QMetaObject.connectSlotsByName(MainWindow)

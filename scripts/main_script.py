@@ -16,6 +16,10 @@ geocode_apikey = '8013b162-6b42-4997-9691-77b7074026e0'
 class MainWindow(QMainWindow, Ui_MainWindow):
     def __init__(self):
         super().__init__()
+        from . import SaveManager
+        self.save_manager = SaveManager()
+        self.save_manager.open_file()
+
         self.setupUi(self)
 
         self.pixmap = None
@@ -26,24 +30,24 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.pt = ''
         self.current_address = ''
 
-        self.ll2 = 53.902284
-        self.ll1 = 27.561831
-        self.spn1 = 0.5
-        self.spn2 = 0.5
+        self.ll2 = self.save_manager.get_data('ll')[1]
+        self.ll1 = self.save_manager.get_data('ll')[0]
+        self.spn1 = self.save_manager.get_data('spn')[0]
+        self.spn2 = self.save_manager.get_data('spn')[1]
 
         self.ll_spinbox1.setValue(self.ll1)
         self.ll_spinbox2.setValue(self.ll2)
         self.spn_spinbox1.setValue(self.spn1)
         self.spn_spinbox2.setValue(self.spn2)
 
-        self.theme = True  # True - light, False - dark
+        self.theme = self.save_manager.get_data('theme')  # True - light, False - dark
 
         self.setup_ui()
         self.show_map()
 
     def setup_ui(self):
-        self.setWindowTitle('TipaMaps') 
-        self.apply_light_theme()
+        self.setWindowTitle('TipaMaps')
+        (self.apply_dark_theme, self.apply_light_theme)[self.theme]()
 
         self.ll_spinbox1.valueChanged.connect(self.get_ll)
         self.ll_spinbox2.valueChanged.connect(self.get_ll)
@@ -51,7 +55,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.spn_spinbox1.valueChanged.connect(self.get_spn)
         self.spn_spinbox2.valueChanged.connect(self.get_spn)
 
+        if not self.theme:
+            self.checkBox.setChecked(True)
         self.checkBox.stateChanged.connect(self.change_theme)
+
         self.post_code_checkbox.stateChanged.connect(self.show_hide_postcode)
 
         self.search_btn.clicked.connect(self.search_object)
@@ -125,6 +132,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.change_address()
 
+        self.save_manager.change_data('ll', [self.ll1, self.ll2])
+        self.save_manager.change_data('spn', [self.spn1, self.spn2])
+
     def get_ll(self):
         self.ll1, self.ll2 = self.ll_spinbox1.value(), self.ll_spinbox2.value()
 
@@ -142,15 +152,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.show_map()
         self.print_address('')
 
-    def change_theme(self):
+    def change_theme(self, event):
         self.theme = not self.theme
         self.show_map()
         self.change_address()
 
-        if self.theme:
-            self.apply_light_theme()
-        else:
-            self.apply_dark_theme()
+        self.toggle_theme(event)
+
+        self.save_manager.change_data('theme', self.theme)
 
     def keyPressEvent(self, a0):
         key = a0.key()
@@ -273,3 +282,5 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             print(e)
             import traceback
             traceback.print_exc()
+
+
