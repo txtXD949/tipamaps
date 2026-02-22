@@ -1,5 +1,8 @@
 import requests
 
+from geopy.distance import distance
+import math
+
 from PyQt6.QtWidgets import QMainWindow
 from PyQt6.QtGui import QPixmap, QImage
 from PyQt6.QtCore import QByteArray, Qt
@@ -48,6 +51,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
     def setup_ui(self):
         self.setWindowTitle('TipaMaps')
         (self.apply_dark_theme, self.apply_light_theme)[self.theme]()
+
+        self.map_lbl.setMouseTracking(True)
 
         self.ll_spinbox1.valueChanged.connect(self.get_ll)
         self.ll_spinbox2.valueChanged.connect(self.get_ll)
@@ -108,7 +113,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.show_map()
 
-    def show_map(self):
+    def show_map(self, skip_address=False):
         params = {
             'apikey': map_apikey,
             'll': f'{self.ll1},{self.ll2}',
@@ -130,7 +135,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.pixmap = QPixmap.fromImage(image)
         self.map_lbl.setPixmap(self.pixmap)
 
-        self.change_address()
+        if not skip_address:
+            self.change_address()
 
         self.save_manager.change_data('ll', [self.ll1, self.ll2])
         self.save_manager.change_data('spn', [self.spn1, self.spn2])
@@ -282,3 +288,99 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             print(e)
             import traceback
             traceback.print_exc()
+
+    def pixel_to_geo(self, x, y):
+        label_width = self.map_lbl.width()
+        label_height = self.map_lbl.height()
+
+        pixmap_width = self.pixmap.width()
+        pixmap_height = self.pixmap.height()
+
+        # Вычисляем масштаб отображения
+        scale_x = pixmap_width / label_width
+        scale_y = pixmap_height / label_height
+        scale = max(scale_x, scale_y)
+
+        display_width = pixmap_width / scale
+        display_height = pixmap_height / scale
+
+        offset_x = (label_width - display_width) / 2
+        offset_y = (label_height - display_height) / 2
+
+        if x < offset_x or x > offset_x + display_width or y < offset_y or y > offset_y + display_height:
+            return None, None
+
+        img_x = (x - offset_x) * scale
+        img_y = (y - offset_y) * scale
+
+        # Смещение от центра в пикселях
+        dx = img_x - pixmap_width / 2
+        dy = pixmap_height / 2 - img_y
+
+        # Вычисляем масштабный коэффициент из spn
+        import math
+        zoom = math.log2(360 / self.spn1)
+
+        # Константа
+        PIXEL_TO_DEGREE = 0.0000578
+
+        lon = self.ll1 + dx * PIXEL_TO_DEGREE * 2 ** (15 - zoom)
+
+        lat = self.ll2 + dy * PIXEL_TO_DEGREE * math.cos(math.radians(self.ll2)) * 2 ** (15 - zoom)
+
+        # Нормализация
+        if lon > 180:
+            lon -= 360
+        elif lon < -180:
+            lon += 360
+
+        return lon, lat
+
+    def find_object_by_click(self, lon, lat):
+        if lon is None or lat is None:
+            return
+
+        # Точка
+        self.pt = f'{lon},{lat},pm2rdm'
+
+        # Запрос
+        geocode = f'{lon},{lat}'
+        params = {
+            'geocode': geocode,
+            'apikey': geocode_apikey,
+            'format': 'json',
+            'results': 1
+        }
+        response = requests.get(geocode_api_server, params=params)
+
+        if response:
+            response_json = response.json()
+            fm = response_json['response']['GeoObjectCollection']['featureMember']
+
+            if fm:
+                toponym = fm[0]['GeoObject']
+                address = toponym['metaDataProperty']['GeocoderMetaData']['Address']
+                self.current_address = address
+                self.print_address(address)
+                self.statusbar.showMessage('')
+            else:
+                self.statusbar.showMessage('Объект не найден')
+        else:
+            self.statusbar.showMessage('Ошибка запроса')
+
+        self.search_line.clear()
+
+        self.show_map(skip_address=True)
+
+    def mousePressEvent(self, a0):
+        if a0.button() == Qt.MouseButton.LeftButton:
+            pos = self.map_lbl.mapFrom(self, a0.pos())
+
+            if 0 <= pos.x() <= self.map_lbl.width() and 0 <= pos.y() <= self.map_lbl.height():
+                lon, lat = self.pixel_to_geo(pos.x(), pos.y())
+
+                if lon is not None and lat is not None:
+                    self.find_object_by_click(lon, lat)
+                    return
+
+        super().mousePressEvent(a0)

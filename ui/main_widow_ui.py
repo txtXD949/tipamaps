@@ -209,16 +209,16 @@ QStatusBar {
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         MainWindow.setObjectName('MainWindow')
-        MainWindow.resize(850, 700)
+        MainWindow.resize(600, 450)
 
         # Настройки размеров
-        MainWindow.setMinimumSize(850, 700)
-        self.aspect_ratio = 850 / 700
+        MainWindow.setMinimumSize(600, 450)
+        self.aspect_ratio = 600 / 450
         self.resizing = False
 
         # Центральный виджет
         self.central_widget = QtWidgets.QWidget(parent=MainWindow)
-        self.central_widget.setMinimumSize(800, 650)
+        self.central_widget.setMinimumSize(600, 450)
         self.central_widget.setObjectName('centralwidget')
         self.central_widget.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
 
@@ -229,6 +229,7 @@ class Ui_MainWindow(object):
 
         # Карта
         self.map_lbl = QtWidgets.QLabel(parent=self.central_widget)
+        self.map_lbl.setMinimumSize(600, 450)
         self.map_lbl.setScaledContents(True)
         self.map_lbl.setText('')
         self.map_lbl.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
@@ -478,4 +479,3 @@ class Ui_MainWindow(object):
             self.resize(correct_width, new_height)
 
         self.resizing = False
-        print(self.MainWindow.size())
