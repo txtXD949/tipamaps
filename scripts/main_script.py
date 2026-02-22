@@ -12,9 +12,11 @@ from ui.main_widow_ui import Ui_MainWindow
 
 map_api_server = 'https://static-maps.yandex.ru/v1'
 geocode_api_server = 'http://geocode-maps.yandex.ru/1.x/'
+search_api_server = "https://search-maps.yandex.ru/v1/"
 
 map_apikey = 'f3a0fe3a-b07e-4840-a1da-06f18b2ddf13'
 geocode_apikey = '8013b162-6b42-4997-9691-77b7074026e0'
+search_apikey = "dda3ddba-c9ea-4ead-9010-f43fbc15c6e3"
 
 
 class MainWindow(QMainWindow, Ui_MainWindow):
@@ -124,6 +126,73 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         self.show_map()
 
+    def search_biz(self, lon, lat):
+        try:
+            geocode = f'{lon},{lat}'
+            params = {
+                'apikey': geocode_apikey,
+                'geocode': geocode,
+                'format': 'json'
+            }
+            response = requests.get(geocode_api_server, params=params)
+            if not response:
+                self.statusbar.showMessage('Не найдено.')
+                print('Не найдено')
+                return
+
+            self.statusbar.showMessage('')
+            response_json = response.json()
+
+            address = \
+                response_json['response']['GeoObjectCollection']['featureMember'][0]['GeoObject']['metaDataProperty'][
+                    'GeocoderMetaData']['text']
+
+            params = {
+                'apikey': search_apikey,
+                'text': address,
+                'lang': 'ru_RU',
+                'll': f'{lon},{lat}',
+                'type': 'biz',
+                'results': 10
+            }
+            response = requests.get(search_api_server, params=params)
+            if not response:
+                self.statusbar.showMessage('Организаций по близости не найдено')
+                return
+
+            json_response = response.json()
+            orgs = json_response['features']
+
+            org = None
+            min_dist = float('inf')
+
+            for o in orgs:
+                point = o["geometry"]["coordinates"]
+                dist = self.get_distance((point[0], point[1]), (lon, lat))
+
+                if dist <= 50 and dist < min_dist:
+                    org = o
+                    min_dist = dist
+
+            if org is None:
+                self.statusbar.showMessage('Организаций по близости не найдено')
+                return
+
+            org_point = org["geometry"]["coordinates"]
+
+            self.pt = f'{org_point[0]},{org_point[1]},pm2blm'
+
+            self.show_map(skip_address=True)
+            self.print_biz_info(org['properties']['CompanyMetaData'])
+
+        except Exception as e:
+            print('ss')
+            print(e)
+
+    def get_distance(self, c1, c2):
+        from haversine import haversine
+        return haversine(c1, c2) * 1000
+
     def show_map(self, skip_address=False):
         params = {
             'apikey': map_apikey,
@@ -166,6 +235,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.show_map()
 
     def clear_point(self):
+        self.post_code_checkbox.setEnabled(True)
         self.pt = ''
         self.current_address = ''
         self.show_map()
@@ -197,7 +267,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                 self.spn_spinbox1.blockSignals(False)
                 self.spn_spinbox2.blockSignals(False)
 
-                self.show_map()
+                self.show_map(skip_address=True)
             return
 
         elif key == Qt.Key.Key_PageDown:
@@ -214,7 +284,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                 self.spn_spinbox1.blockSignals(False)
                 self.spn_spinbox2.blockSignals(False)
 
-                self.show_map()
+                self.show_map(skip_address=True)
             return
 
         # Перемещение
@@ -272,6 +342,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.z = max(1, min(20, int(raw_z)))
 
     def print_address(self, address):
+        self.post_code_checkbox.setEnabled(True)
+
         if not address:
             self.address_text.setText('')
             return
@@ -303,6 +375,60 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             <div style="border-top: 1px dashed gray;"></div>
         </div>
         '''
+
+        self.address_text.setText(html_text)
+
+    def print_biz_info(self, info):
+        if not info:
+            return
+
+        self.post_code_checkbox.setEnabled(False)
+
+        self.showing_biz = True
+
+        name = info["name"]
+        formatted = info['Address']['formatted']
+        try:
+            phone = info['Phones'][0]['formatted']
+        except (KeyError, IndexError):
+            phone = ''
+
+        try:
+            category = info['Categories'][0]['name']
+        except (KeyError, IndexError):
+            category = ''
+
+        try:
+            hours = info['Hours']['text']
+        except (KeyError, IndexError):
+            hours = ''
+
+        html_text = f'''
+                <div style="border: 2px solid blue; border-radius: 10px; padding: 15px;">
+                    <h2 style="border-bottom: 2px solid blue;">{name}</h2>
+
+                    <div>
+                        <span><b>Адрес:</b></span><br>
+                        <span style="font-size: 18px;">{formatted}</span>
+                    </div>
+
+                    < div >
+                        <span style="font-size: 16px;">{category}</span>
+                    </div>
+                    
+                    <div>
+                        <span><b>Часы работы:</b></span><br>
+                        <span style="font-size: 18px;">{hours}</span>
+                    </div>
+                    
+                    <div>
+                        <span><b>Телефон:</b></span><br>
+                        <span style="font-size: 18px;">{phone}</span>
+                    </div>
+
+                    <div style="border-top: 1px dashed gray;"></div>
+                </div>
+                '''
 
         self.address_text.setText(html_text)
 
@@ -380,6 +506,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             return None, None
 
     def find_object_by_click(self, lon, lat):
+        self.showing_biz = False
+
         if lon is None or lat is None:
             return
 
@@ -418,7 +546,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.show_map(skip_address=True)
 
     def mousePressEvent(self, a0):
-        if a0.button() == Qt.MouseButton.LeftButton:
+        if a0.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):
             widget_under_cursor = self.childAt(a0.pos())
 
             if widget_under_cursor:
@@ -435,7 +563,11 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                 lon, lat = self.screen_to_geo(map_pos.x(), map_pos.y())
 
                 if lon is not None and lat is not None:
-                    self.find_object_by_click(lon, lat)
+                    if a0.button() == Qt.MouseButton.LeftButton:
+                        self.find_object_by_click(lon, lat)
+                    if a0.button() == Qt.MouseButton.RightButton:
+                        self.search_biz(lon, lat)
+                        self.show_map(skip_address=True)
                     return
 
         super().mousePressEvent(a0)

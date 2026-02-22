@@ -93,6 +93,10 @@ QCheckBox::indicator:checked {
     background-color: #3498db;
     border-color: #3498db;
 }
+QCheckBox::indicator:disabled {
+    background-color: #467FA4;
+    border-color: #467FA4;
+}
 QFrame#control_panel {
     background-color: rgba(255, 255, 255, 0.95);
     border-right: 2px solid #3498db;
@@ -195,6 +199,10 @@ QCheckBox::indicator:hover {
 QCheckBox::indicator:checked {
     background-color: #4a9eff;
     border-color: #4a9eff;
+}
+QCheckBox::indicator:disabled {
+    background-color: #467FA4;
+    border-color: #467FA4;
 }
 QFrame#control_panel {
     background-color: rgba(45, 45, 45, 0.98);
