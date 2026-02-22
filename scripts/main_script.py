@@ -282,5 +282,3 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             print(e)
             import traceback
             traceback.print_exc()
-
-
