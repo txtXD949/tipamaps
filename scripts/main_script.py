@@ -109,7 +109,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             ' '.join(map(str, lowerCorner)),
             ' '.join(map(str, upperCorner)))
 
-        # Конвертируем spn в z
+        # Конвертация spn в z
         max_spn = max(spn[0], spn[1])
         if max_spn > 0:
             raw_z = 13 - math.log2(max_spn * 2)
