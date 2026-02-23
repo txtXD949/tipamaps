@@ -1,10 +1,8 @@
 import requests
-
-from geopy.distance import distance
 import math
 
 from PyQt6.QtWidgets import QMainWindow
-from PyQt6.QtGui import QPixmap, QImage
+from PyQt6.QtGui import QPixmap, QImage, QIcon
 from PyQt6.QtCore import QByteArray, Qt
 from PyQt6 import QtCore
 
@@ -55,6 +53,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
     def setup_ui(self):
         self.setWindowTitle('TipaMaps')
+        self.setWindowIcon(QIcon('./assets/icons/tipamaps.ico'))
         (self.apply_dark_theme, self.apply_light_theme)[self.theme]()
 
         self.map_lbl.setMouseTracking(True)
